@@ -431,7 +431,13 @@ private fun SettingsScreen(launchId: Int) {
     val sizeLabel = if (selectedId >= 0) "${size.wDp} × ${size.hDp} dp" else null
 
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
-    val back: () -> Unit = { page = if (page == Page.TYPEFACE) Page.APP_FONT else null }
+    val back: () -> Unit = {
+        page = when (page) {
+            Page.TYPEFACE -> Page.APP_FONT
+            Page.CLOCK_FONT, Page.DATE_FONT -> Page.FONT
+            else -> null
+        }
+    }
     BackHandler(enabled = page != null) { back() }
 
     AnimatedContent(
@@ -552,6 +558,25 @@ private fun SettingsScreen(launchId: Int) {
                 } else {
                     TypefaceContent(AppFont.settings.font, onPick = { AppFont.set(ctx, AppFont.settings.copy(font = it)) },
                         modifier = Modifier.padding(innerPadding))
+                }
+                return@Scaffold
+            }
+            if (shown == Page.CLOCK_FONT || shown == Page.DATE_FONT) {
+                val clock = shown == Page.CLOCK_FONT
+                Column(Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
+                    PreviewCard(
+                        cfg, size, minuteTick, fontVersion, lightPreview, { lightPreview = !lightPreview },
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                        height = 168.dp,
+                        sizeLabel = sizeLabel,
+                    )
+                    WidgetFontPicker(
+                        spec = if (clock) cfg.clockFont else cfg.dateFont,
+                        keep = listOf(cfg.clockFont.googleFamily, cfg.dateFont.googleFamily),
+                        onApply = { f -> update(if (clock) cfg.withClockFont(f) else cfg.withDateFont(f)) },
+                        onFontLoaded = { fontVersion++ },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 return@Scaffold
             }
@@ -695,13 +720,11 @@ private fun SettingsScreen(launchId: Int) {
                             val hasDateLine = cfg.showDate || (!cfg.use24h && cfg.showAmPm && cfg.style != ClockStyle.ANALOG)
                             if (cfg.style != ClockStyle.ANALOG) {
                                 Group("Clock") {
-                                    item {
+                                    item { WidgetFontRow(cfg.clockFont, fontVersion) { page = Page.CLOCK_FONT } }
+                                    if (cfg.clockFont.source != FontSource.FILE) item {
                                         Pad {
-                                            FontEditor(
-                                                spec = cfg.clockFont,
-                                                resetKey = Triple(selectedId, resetCount, "clock"),
-                                                catalogueVersion = catalogueVersion,
-                                                recentKey = fontVersion,
+                                            WidgetFontWeight(
+                                                cfg.clockFont,
                                                 onPreview = { setLocal(cfg.withClockFont(it)) },
                                                 onApply = { update(cfg.withClockFont(it)) },
                                                 onFontLoaded = { fontVersion++ },
@@ -720,17 +743,17 @@ private fun SettingsScreen(launchId: Int) {
                                             Segmented(modes, cfg.dateFontMode, { it.label }) { update(cfg.copy(dateFontMode = it)) }
                                         }
                                     }
-                                    if (cfg.dateFontMode == DateFontMode.CUSTOM) item {
-                                        Pad {
-                                            FontEditor(
-                                                spec = cfg.dateFont,
-                                                resetKey = Triple(selectedId, resetCount, "date"),
-                                                catalogueVersion = catalogueVersion,
-                                                recentKey = fontVersion,
-                                                onPreview = { setLocal(cfg.withDateFont(it)) },
-                                                onApply = { update(cfg.withDateFont(it)) },
-                                                onFontLoaded = { fontVersion++ },
-                                            )
+                                    if (cfg.dateFontMode == DateFontMode.CUSTOM) {
+                                        item { WidgetFontRow(cfg.dateFont, fontVersion) { page = Page.DATE_FONT } }
+                                        if (cfg.dateFont.source != FontSource.FILE) item {
+                                            Pad {
+                                                WidgetFontWeight(
+                                                    cfg.dateFont,
+                                                    onPreview = { setLocal(cfg.withDateFont(it)) },
+                                                    onApply = { update(cfg.withDateFont(it)) },
+                                                    onFontLoaded = { fontVersion++ },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -950,20 +973,14 @@ private fun SettingsScreen(launchId: Int) {
 private enum class Page(val title: String, val widget: Boolean = true, val depth: Int = 1) {
     STYLE("Style"), FONT("Font"), COLOURS("Colours"), TIME("Time & date"), LAYOUT("Layout"), TAP("On tap"),
     APP_FONT("App font", widget = false), TYPEFACE("Typeface", widget = false, depth = 2),
+    CLOCK_FONT("Clock font", depth = 2), DATE_FONT("Date font", depth = 2),
 }
 
 /** Sample lines in the app font preview. */
 private val FONT_SAMPLE = FontSample("Bold clock · 12:45", "Wallpaper colours · Shadow", "Minutia")
 
-private fun fontName(cfg: WidgetConfig): String {
-    if (cfg.style == ClockStyle.ANALOG) return "Analog"
-    val f = cfg.clockFont
-    return when (f.source) {
-        FontSource.SYSTEM -> FontManager.systemFamilies.firstOrNull { it.first == f.systemFamily }?.second ?: "System"
-        FontSource.GOOGLE -> f.googleFamily.ifBlank { "Google Fonts" }
-        FontSource.FILE -> "Font file"
-    }
-}
+private fun fontName(cfg: WidgetConfig): String =
+    if (cfg.style == ClockStyle.ANALOG) "Analog" else fontLabel(cfg.clockFont)
 
 /** Collects the rows of a [Group]; rows can be added conditionally. */
 private typealias GroupScope = KitGroupScope
@@ -1281,202 +1298,56 @@ private fun AppPickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
  * Pick a font from System / Google Fonts / a file, plus its weight. Used for both the clock
  * and the date. [onPreview] updates the preview only (while dragging); [onApply] saves.
  */
+/**
+ * Weight slider for a widget font. Google fonts are downloaded per weight, so letting go fetches that weight
+ * first. Also re-downloads the chosen Google font if it's missing (e.g. after a reinstall or cleanup).
+ */
 @Composable
-private fun FontEditor(
+private fun WidgetFontWeight(
     spec: FontSpec,
-    resetKey: Any,
-    catalogueVersion: Int,
-    recentKey: Int,
     onPreview: (FontSpec) -> Unit,
     onApply: (FontSpec) -> Unit,
     onFontLoaded: () -> Unit,
-    showWeight: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val scheme = MaterialTheme.colorScheme
     val current by rememberUpdatedState(spec)
-    val applyFont by rememberUpdatedState(onApply)
-    val fontLoaded by rememberUpdatedState(onFontLoaded)
-
-    var tab by remember(resetKey) { mutableStateOf(spec.source) }
-    var query by remember(resetKey) { mutableStateOf(spec.googleFamily) }
-    var status by remember(resetKey) { mutableStateOf<String?>(null) }
+    val apply by rememberUpdatedState(onApply)
+    val loaded by rememberUpdatedState(onFontLoaded)
     var downloading by remember { mutableStateOf(false) }
-    var showBrowser by remember { mutableStateOf(false) }
 
-    fun fetch(name: String, weight: Int = current.weight) {
-        val typed = name.trim()
-        if (typed.isEmpty() || downloading) return
+    fun fetch(weight: Int) {
+        val fam = current.googleFamily
+        if (fam.isBlank() || downloading) return
         downloading = true
-        status = null
         scope.launch {
-            val r = FontManager.downloadGoogleFont(ctx, typed, weight)
+            FontManager.downloadGoogleFont(ctx, fam, weight).onSuccess { name ->
+                apply(current.copy(source = FontSource.GOOGLE, googleFamily = name, weight = weight))
+                loaded()
+            }
             downloading = false
-            r.onSuccess { family ->
-                FontManager.addRecent(ctx, family)
-                applyFont(current.copy(source = FontSource.GOOGLE, googleFamily = family, weight = weight))
-                tab = FontSource.GOOGLE
-                query = family
-                fontLoaded()
-                status = null
-            }.onFailure {
-                status = it.message ?: "Failed"
-            }
         }
     }
 
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                FontManager.importLocalFont(ctx, uri)
-                    .onSuccess {
-                        applyFont(current.copy(source = FontSource.FILE, localFontFile = it))
-                        tab = FontSource.FILE
-                        fontLoaded()
-                        status = null
-                    }
-                    .onFailure { status = it.message }
-            }
-        }
-    }
-
-    // Make sure a chosen Google font is on the phone (e.g. after reinstalling).
-    LaunchedEffect(resetKey) {
+    LaunchedEffect(spec.source, spec.googleFamily) {
         if (spec.source == FontSource.GOOGLE && spec.googleFamily.isNotBlank() &&
             !FontManager.isGoogleDownloaded(ctx, spec.googleFamily, spec.weight)
-        ) fetch(spec.googleFamily)
+        ) fetch(spec.weight)
     }
 
-    Column {
-        Segmented(FontSource.entries, tab, { it.label }) { choice ->
-            tab = choice
-            status = null
-            when (choice) {
-                FontSource.SYSTEM -> applyFont(current.copy(source = choice))
-                FontSource.GOOGLE -> {
-                    val fam = current.googleFamily
-                    if (fam.isBlank()) {
-                        // Nothing chosen yet: just show the search box.
-                    } else if (FontManager.isGoogleDownloaded(ctx, fam, current.weight)) {
-                        applyFont(current.copy(source = choice))
-                    } else {
-                        fetch(fam)
-                    }
-                }
-                FontSource.FILE ->
-                    if (current.localFontFile.isNotEmpty()) applyFont(current.copy(source = choice))
-                    else pick.launch(arrayOf("*/*"))
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = { (fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))) using SizeTransform(clip = false) },
-            label = "fontTab",
-        ) { shown ->
-        when (shown) {
-            FontSource.SYSTEM -> ChipFlow {
-                FontManager.systemFamilies.forEach { (fam, label) ->
-                    Chip(
-                        selected = spec.source == FontSource.SYSTEM && spec.systemFamily == fam,
-                        onClick = { applyFont(current.copy(source = FontSource.SYSTEM, systemFamily = fam)) },
-                        label = { Text(label) },
-                    )
-                }
-            }
-
-            FontSource.GOOGLE -> Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    placeholder = { Text("Search Google Fonts") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (downloading) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            IconButton(onClick = { fetch(query) }, enabled = query.isNotBlank()) {
-                                Icon(Icons.Default.Check, contentDescription = "Use this font")
-                            }
-                        }
-                    },
-                    supportingText = if (status != null) { { Text(status ?: "") } } else null,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { fetch(query) }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val matches = remember(query, catalogueVersion) { FontManager.suggest(ctx, query) }
-                val typing = query.isNotBlank() && !query.trim().equals(spec.googleFamily, ignoreCase = true)
-                // Fonts you've searched for come first (newest first, up to 50), then the curated
-                // picks in their fixed order. Curated picks are never stored as recents, so never moved.
-                val recents = remember(recentKey) {
-                    FontManager.recentFonts(ctx)
-                        .filterNot { r -> FontManager.googleSuggestions.any { it.equals(r, ignoreCase = true) } }
-                }
-                val everyday = remember(recents) { recents + FontManager.googleSuggestions }
-                val chips = if (typing && matches.isNotEmpty()) matches else everyday
-                Spacer(Modifier.height(8.dp))
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    // Fresh scroll position whenever the list switches between matches and popular picks.
-                    val rowState = remember(chips) { LazyListState() }
-                    LazyRow(state = rowState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(chips) { fam ->
-                            Chip(
-                                selected = spec.source == FontSource.GOOGLE && spec.googleFamily.equals(fam, ignoreCase = true),
-                                onClick = { query = fam; fetch(fam) },
-                                label = { Text(fam) },
-                            )
-                        }
-                    }
-                }
-                TextButton(
-                    onClick = { showBrowser = true },
-                    contentPadding = PaddingValues(horizontal = 0.dp),
-                ) { Text("Browse all fonts") }
-                if (showBrowser) {
-                    FontBrowserSheet(
-                        selected = if (spec.source == FontSource.GOOGLE) spec.googleFamily else "",
-                        onPick = { fam -> showBrowser = false; query = fam; fetch(fam) },
-                        onDismiss = { showBrowser = false },
-                    )
-                }
-            }
-
-            FontSource.FILE -> Column {
-                OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }) {
-                    Text(if (spec.localFontFile.isEmpty()) "Choose .ttf / .otf" else "Change file")
-                }
-                status?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.error)
-                }
-            }
-        }
-        }
-
-        Reveal(tab != FontSource.FILE && showWeight) {
-            Spacer(Modifier.height(10.dp))
-            LabeledSlider(
-                label = "Weight",
-                value = spec.weight,
-                range = 100..900,
-                steps = 7,
-                valueText = "${spec.weight}",
-                onChange = { onPreview(current.copy(weight = (it / 100) * 100)) },
-                onDone = {
-                    val f = current
-                    if (f.source == FontSource.GOOGLE && !FontManager.isGoogleDownloaded(ctx, f.googleFamily, f.weight)) {
-                        fetch(f.googleFamily, f.weight)
-                    } else {
-                        applyFont(f)
-                    }
-                },
-            )
-        }
-    }
+    LabeledSlider(
+        label = "Weight",
+        value = spec.weight,
+        range = 100..900,
+        steps = 7,
+        valueText = if (downloading) "…" else "${spec.weight}",
+        onChange = { onPreview(current.copy(weight = (it / 100) * 100)) },
+        onDone = {
+            val f = current
+            if (f.source == FontSource.GOOGLE && !FontManager.isGoogleDownloaded(ctx, f.googleFamily, f.weight)) fetch(f.weight)
+            else apply(f)
+        },
+    )
 }
 
 private fun openUrl(ctx: Context, url: String) {

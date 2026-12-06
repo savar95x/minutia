@@ -21,35 +21,55 @@ object FontManager {
         "casual" to "Casual",
     )
 
-    /** A curated set that look great as clocks. Any Google Fonts family name works. */
-    // Fixed order, never reordered or replaced by recents. Fragment Mono stays third.
+    /** A short curated set that look great as clocks (the picker's Suggested section). */
+    // Fixed order. Fragment Mono stays third (owner). Everything else is under All fonts.
     val googleSuggestions = listOf(
         "Space Grotesk", "Bebas Neue", "Fragment Mono", "Anton", "Outfit", "Unbounded", "Syne",
-        "Archivo Black", "Big Shoulders Display", "Michroma", "Orbitron", "Righteous",
-        "Bungee", "Monoton", "Rubik Mono One", "Major Mono Display", "JetBrains Mono",
-        "Space Mono", "DM Serif Display", "Instrument Serif", "Playfair Display",
-        "Fraunces", "Abril Fatface", "Poppins", "Inter", "Manrope", "Sora",
-        "Lexend", "Teko", "Oswald", "Fjalla One", "Pacifico", "Caveat",
+        "Archivo Black", "Big Shoulders Display", "Michroma", "JetBrains Mono", "Instrument Serif",
     )
 
     private val memCache = HashMap<String, Typeface>()
 
-    // ---------- recently used Google Fonts (newest first) ----------
+    // ---------- saved (starred) and recently used Google Fonts ----------
 
+    private const val SAVED_KEY = "saved_google_fonts"
     private const val RECENT_KEY = "recent_google_fonts"
-    private const val MAX_RECENT = 50
+    private const val MAX_RECENT = 10
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("fonts", Context.MODE_PRIVATE)
 
-    fun recentFonts(ctx: Context): List<String> =
-        (prefs(ctx).getString(RECENT_KEY, "") ?: "").split('\n').filter { it.isNotBlank() }
+    private fun list(ctx: Context, key: String): List<String> =
+        (prefs(ctx).getString(key, "") ?: "").split('\n').filter { it.isNotBlank() }
 
-    /** Remembers a searched font. Curated picks are always shown already, so they're not stored. */
+    /** Starred fonts, oldest first (the order you saved them in). */
+    fun savedFonts(ctx: Context): List<String> = list(ctx, SAVED_KEY)
+
+    fun toggleSaved(ctx: Context, family: String) {
+        val cur = savedFonts(ctx)
+        val next = if (cur.any { it.equals(family, ignoreCase = true) }) cur.filterNot { it.equals(family, ignoreCase = true) } else cur + family
+        prefs(ctx).edit().putString(SAVED_KEY, next.joinToString("\n")).apply()
+    }
+
+    /** Last picked Google Fonts, newest first. */
+    fun recentFonts(ctx: Context): List<String> = list(ctx, RECENT_KEY).take(MAX_RECENT)
+
     fun addRecent(ctx: Context, family: String) {
-        if (googleSuggestions.any { it.equals(family, ignoreCase = true) }) return
-        val list = (listOf(family) + recentFonts(ctx).filterNot { it.equals(family, ignoreCase = true) })
-            .take(MAX_RECENT)
-        prefs(ctx).edit().putString(RECENT_KEY, list.joinToString("\n")).apply()
+        val next = (listOf(family) + recentFonts(ctx).filterNot { it.equals(family, ignoreCase = true) }).take(MAX_RECENT)
+        prefs(ctx).edit().putString(RECENT_KEY, next.joinToString("\n")).apply()
+    }
+
+    /**
+     * Deletes downloaded Google Font files that aren't saved, recent or in [inUse], so trying fonts doesn't
+     * pile up on disk (they re-download if picked again). Preview subsets and the catalogue are kept.
+     */
+    fun pruneDownloads(ctx: Context, inUse: List<String>) {
+        val keep = (savedFonts(ctx) + recentFonts(ctx) + inUse).filter { it.isNotBlank() }.map { "g_${safe(it)}_" }.toSet()
+        fontsDir(ctx).listFiles()?.forEach { f ->
+            if (f.isFile && f.name.startsWith("g_") && keep.none { f.name.startsWith(it) && f.name.removePrefix(it).removeSuffix(".ttf").all(Char::isDigit) }) {
+                f.delete()
+                synchronized(memCache) { memCache.keys.filter { it.contains(f.name) }.forEach { k -> memCache.remove(k) } }
+            }
+        }
     }
 
     private fun fontsDir(ctx: Context) = File(ctx.filesDir, "fonts").apply { mkdirs() }
