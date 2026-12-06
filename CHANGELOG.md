@@ -3,6 +3,11 @@
 Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 Each `## [X.Y.Z] - date` section becomes that version's release notes (and the app's What's new).
 
+## [1.15.1] - 2026-12-06
+
+### Added
+- About at the bottom of the home page: shows your version; tap to check for updates now (and see if you're up to date or why a check failed), like Settings → About in your other apps.
+
 ## [1.15.0] - 2026-12-06
 
 ### Changed

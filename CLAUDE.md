@@ -97,7 +97,7 @@ Don't hand-edit the path data; change the script's constants and regenerate. Ful
   home (`null`) or a sub-page (STYLE, FONT, COLOURS, TIME, LAYOUT, TAP). `AnimatedContent` gives each page its own
   Scaffold + collapsing `LargeTopAppBar` (back arrow on sub-pages, `BackHandler`), shared-axis X transition.
   Home: preview (with the placed widget's `W × H dp` pill bottom-left), `NavRow` groups with current values,
-  Battery row. **One clock (1.13.1)**: no widget chips; `commit()` saves the config to every placed id and updates all.
+  Battery row, **About** group with the kit's `UpdateRow` (manual check; Minutia has no Settings page). **One clock (1.13.1)**: no widget chips; `commit()` saves the config to every placed id and updates all.
   Sub-pages always pin a 168dp preview.
 - ⋮ menu (home only): **App font** (bottom sheet reusing `FontEditor` with `showWeight = false`), **Pin preview**
   (checkbox, `ui`/`pin_preview`, home page only), **Theme** (System/Light/Dark dialog, `ui`/`theme`), **Pure black** (checkbox, `ui`/`pure_black`, `ThemePrefs`; dark

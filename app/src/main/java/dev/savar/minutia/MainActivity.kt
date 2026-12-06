@@ -26,6 +26,7 @@ import dev.savar.kit.KitSegmented
 import dev.savar.kit.KitSwitchRow
 import dev.savar.kit.TypefaceContent
 import dev.savar.kit.UpdateCard
+import dev.savar.kit.UpdateRow
 import dev.savar.kit.Updates
 import dev.savar.kit.kitTopBarColors
 import dev.savar.kit.kitTypography
@@ -696,6 +697,10 @@ private fun SettingsScreen(launchId: Int) {
                                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     )
                                 }
+                            }
+                            // ---------- about (same update row as Settings → About in the other apps) ----------
+                            Group("About") {
+                                item { UpdateRow() }
                             }
                         }
 
