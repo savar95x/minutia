@@ -1,7 +1,9 @@
 # Changelog
 
 Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
-Each `## [1.15.0] - 2026-12-06
+Each `## [X.Y.Z] - date` section becomes that version's release notes (and the app's What's new).
+
+## [1.15.0] - 2026-12-06
 
 ### Changed
 - Fonts are easier to manage. The Font page now shows just your current clock (and date) font, written in itself, plus weight. Tap it to open the font picker.
