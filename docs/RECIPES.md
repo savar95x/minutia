@@ -32,9 +32,8 @@ Every recipe ends the same way: push, `scripts/ci-wait.sh`, and for a release, `
 
 ## Change the app icon
 Edit constants in `docs/icon/make.py` (palette is the owner's: don't change colours unasked), then
-`pip install fonttools cairosvg` and
-`python3 docs/icon/make.py --font InterDisplay-ExtraBold.otf --write` (Inter from rsms/inter releases, or
-`/usr/share/fonts/opentype/inter/` if `fonts-inter` is installed). Never hand-edit the vector path data.
+`pip install cairosvg pillow` and `python3 docs/icon/make.py --write`. Never hand-edit the vector path data.
+`docs/family.png` (README) is the same image in all four repos; refresh it in each when an icon changes.
 Update `docs/icon/DESIGN.md` history and send the owner `docs/icon/icon.png`.
 
 ## Upgrade a dependency

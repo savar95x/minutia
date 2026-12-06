@@ -1,85 +1,78 @@
 #!/usr/bin/env python3
-"""Minutia app icon: Inter Display ExtraBold "m:", cream "m" + accent round colon on a near-black tile.
+"""Minutia app icon: a line-drawn "m:", cream "m" + accent round colon on a near-black tile.
 
-Builds the mark from real glyph outlines (fontTools), centred in the 108x108 adaptive-icon canvas, then
-  * writes previews (circle/squircle masks, themed icon, 48px) to the current directory, and
-  * with --write, regenerates the Android vectors:
-      app/src/main/res/drawable/ic_launcher_foreground.xml   (full colour)
-      app/src/main/res/drawable/ic_launcher_monochrome.xml   (themed icons, system-tinted)
+The "m" is drawn with the same 8.2 dp stroke as Aria's bars, Hiatus's ring and Regista's whistle, so the
+four icons read as one family. Its ends are cut flat (butt caps) and the left stem has a flat top, a nod to
+the Inter "m" this icon used before. The colon is two round dots, one stroke wide.
 
-Setup (Inter is OFL; on Debian/Ubuntu: apt install fonts-inter, or `npm pack @fontsource/inter`):
-  pip install fonttools brotli cairosvg pillow
-  python3 docs/icon/make.py --font /usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf [--write]
+Writes previews (circle/squircle masks, themed icon, 48px) to the current directory, and with --write
+regenerates the Android vectors:
+    app/src/main/res/drawable/ic_launcher_foreground.xml   (full colour)
+    app/src/main/res/drawable/ic_launcher_monochrome.xml   (themed icons, system-tinted)
+
+  pip install cairosvg pillow
+  python3 docs/icon/make.py [--write]
 """
-import argparse, io, os, re
-from fontTools.ttLib import TTFont
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.pens.boundsPen import BoundsPen
+import argparse, io, os
 
-BG, CREAM, CORAL = "#1C1C1E", "#EEE7DC", "#E2957A"   # container, "m", colon (keep BG in sync with @color/ic_launcher_bg)
-WIDTH = 44        # width of the whole "m:" mark in dp (canvas is 108, safe zone is the central 66)
-GAP_EM = 0.07     # gap between "m" and ":" in em
-EMBOLDEN = 0      # >0 adds a same-colour stroke (useful for fonts that only ship a light weight)
+BG, CREAM, CORAL = "#1C1C1E", "#EEE7DC", "#E2957A"   # tile, "m", colon (keep BG in sync with @color/ic_launcher_bg)
+STROKE = 8.2      # line width before SCALE, same as the sibling apps
+R = 8.5           # radius of each arch (centre line)
+STEMS = (31.5, 48.5, 65.5)   # stem centre lines; arches span neighbouring stems (2 * R apart)
+BASE, SHOULDER, SPUR = 67.25, 53.25, 44.75   # stem feet, where arches start, top of the flat left stem
+DOTS = (76.5, 48.75, 63.25)  # colon x, upper dot y, lower dot y
+SCALE = 0.621     # whole mark scaled from the centre: fits it ~85 px wide on a 180 px tile, like the others
 
-def mark(fontpath, text="m:"):
-    f = TTFont(fontpath); upm = f["head"].unitsPerEm; gs = f.getGlyphSet(); cmap = f.getBestCmap()
-    parts, x = [], 0.0
-    for i, ch in enumerate(text):
-        name = cmap[ord(ch)]; bp = BoundsPen(gs); gs[name].draw(bp); b = bp.bounds
-        if i: x += GAP_EM * upm
-        parts.append((name, b, x - b[0])); x += b[2] - b[0]
-    s = WIDTH / x
-    min_y = min(p[1][1] for p in parts); max_y = max(p[1][3] for p in parts)
-    ox = 54 - WIDTH / 2; oy = 54 + (max_y - min_y) * s / 2
-    out = []
-    for name, b, dx in parts:
-        pen = SVGPathPen(gs)
-        gs[name].draw(TransformPen(pen, (s, 0, 0, -s, ox + dx * s, oy + min_y * s)))
-        out.append(re.sub(r"-?\d+\.\d+", lambda m: f"{float(m.group()):.2f}".rstrip("0").rstrip("."), pen.getCommands()))
-    return out  # [m path, colon path]
+def m_path():
+    a, b, c = STEMS
+    return (f"M{a},{BASE} V{SPUR} M{a},{SHOULDER} A{R},{R} 0 0 1 {b},{SHOULDER} V{BASE} "
+            f"M{b},{SHOULDER} A{R},{R} 0 0 1 {c},{SHOULDER} V{BASE}")
 
-def stroke(c):
-    return (f'\n        android:strokeColor="{c}"\n        android:strokeWidth="{EMBOLDEN}"\n        android:strokeLineJoin="round"'
-            if EMBOLDEN else "")
+def dot_path(cx, cy, r=STROKE / 2):
+    return f"M{cx - r},{cy} A{r},{r} 0 1 1 {cx + r},{cy} A{r},{r} 0 1 1 {cx - r},{cy} Z"
 
-# The mark is drawn at WIDTH, then scaled down from the centre by this much in the vectors so it has room
-# inside launcher masks (OxygenOS shows only the middle of the 108 canvas). Previews show the unscaled mark.
-SCALE = 0.75
+def colon_path():
+    x, y1, y2 = DOTS
+    return dot_path(x, y1) + " " + dot_path(x, y2)
 
-def vector(paths, colors, comment):
-    body = "".join(f'''
-        <path
-            android:pathData="{d}"
-            android:fillColor="{c}"{stroke(c).replace(chr(10) + "        ", chr(10) + "            ")} />''' for d, c in zip(paths, colors))
-    body = f'''
-    <!-- Mark scaled down from the centre for padding: OxygenOS shows only the middle of the icon, so marks look oversized. -->
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="{SCALE}"
-        android:scaleY="{SCALE}">{body}
-    </group>'''
+def vector(cream, coral, comment):
     return f'''<?xml version="1.0" encoding="utf-8"?>
 <!-- {comment}
-     Generated by docs/icon/make.py from Inter glyph outlines (OFL). Don't edit by hand. -->
+     Generated by docs/icon/make.py. Don't edit by hand. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
-    android:viewportHeight="108">{body}
+    android:viewportHeight="108">
+    <!-- Mark scaled down from the centre for padding: OxygenOS shows only the middle of the icon. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="{SCALE}"
+        android:scaleY="{SCALE}">
+        <path
+            android:pathData="{m_path()}"
+            android:strokeColor="{cream}"
+            android:strokeWidth="{STROKE}"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="{colon_path()}"
+            android:fillColor="{coral}" />
+    </group>
 </vector>
 '''
 
-def previews(paths):
+def previews():
     import cairosvg
     from PIL import Image, ImageDraw
-    def svg(colors, bg=True):
+    def svg(cream, coral, bg=True):
         s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="864" height="864">'
         if bg: s += f'<rect width="108" height="108" fill="{BG}"/>'
-        for d, c in zip(paths, colors):
-            s += f'<path d="{d}" fill="{c}" stroke="{c}" stroke-width="{EMBOLDEN}" stroke-linejoin="round"/>'
-        return s + "</svg>"
+        s += f'<g transform="translate(54 54) scale({SCALE}) translate(-54 -54)">'
+        s += (f'<path d="{m_path()}" fill="none" stroke="{cream}" stroke-width="{STROKE}" '
+              f'stroke-linecap="butt" stroke-linejoin="round"/><path d="{colon_path()}" fill="{coral}"/>')
+        return s + "</g></svg>"
     png = lambda s: Image.open(io.BytesIO(cairosvg.svg2png(bytestring=s.encode()))).convert("RGBA")
     def mask(img, kind, size):
         W = img.width; a, b = int(W * 18 / 108), int(W * 90 / 108)
@@ -88,8 +81,8 @@ def previews(paths):
         else: d.rounded_rectangle((a, a, b, b), int(W * 26 / 108), fill=255)
         o = Image.new("RGBA", (W, W), (0, 0, 0, 0)); o.paste(img, (0, 0), m)
         return o.crop((a, a, b, b)).resize((size, size), Image.LANCZOS)
-    full = png(svg([CREAM, CORAL]))
-    mono = png(svg(["#000", "#000"], bg=False)).split()[3]
+    full = png(svg(CREAM, CORAL))
+    mono = png(svg("#000", "#000", bg=False)).split()[3]
     themed = Image.new("RGBA", full.size, (42, 52, 36, 255))
     themed.paste(Image.new("RGBA", full.size, (200, 222, 180, 255)), (0, 0), mono)
     sheet = Image.new("RGB", (620, 220), (34, 34, 38))
@@ -102,15 +95,13 @@ def previews(paths):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--font", required=True, help="Inter Display ExtraBold (.otf/.ttf/.woff2)")
     ap.add_argument("--write", action="store_true", help="regenerate the Android vector drawables")
     a = ap.parse_args()
-    paths = mark(a.font)
     if a.write:
         res = os.path.join(os.path.dirname(__file__), "..", "..", "app", "src", "main", "res", "drawable")
         open(os.path.join(res, "ic_launcher_foreground.xml"), "w").write(
-            vector(paths, ["#FF" + CREAM[1:], "#FF" + CORAL[1:]], "Full-colour foreground: cream \"m\", coral colon."))
+            vector("#FF" + CREAM[1:], "#FF" + CORAL[1:], "Full-colour foreground: line-drawn cream \"m\", coral colon."))
         open(os.path.join(res, "ic_launcher_monochrome.xml"), "w").write(
-            vector(paths, ["#FFFFFFFF", "#FFFFFFFF"], "Themed-icon layer (Android 13+): one colour, tinted by the system."))
+            vector("#FFFFFFFF", "#FFFFFFFF", "Themed-icon layer (Android 13+): one colour, tinted by the system."))
         print("wrote vector drawables")
-    previews(paths)
+    previews()

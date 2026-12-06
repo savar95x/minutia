@@ -6,8 +6,11 @@ Versions refer to [`CHANGELOG.md`](../CHANGELOG.md).
 ## Visual identity
 - **App icon palette (1.10.1)**: owner-supplied, final: tile `#1C1C1E`, cream `#EEE7DC`, accent `#E2957A`.
   Don't change colours unless he asks.
-- **App icon mark (1.8.3)**: Inter Display ExtraBold "m:" with a round colon, built from real glyph outlines by
-  `docs/icon/make.py`. Owner likes the Inter "m" and wanted it bolder.
+- **App icon mark (1.15.2)**: line-drawn "m:" with the same 8.2 stroke as Aria, Hiatus and Regista, flat (butt)
+  ends and a flat-topped left stem; round colon dots one stroke wide. The Inter "m" felt blocky next to the
+  siblings. Owner picked "flat ends" over a round-ended line "m" and an Inter "m" with eased corners. He also
+  rejected new metaphors (script m, wave m, curved clock hands, spiral): he wanted the same "m:", just less blocky.
+  - 1.8.3–1.15.1 (Inter Display ExtraBold "m:", glyph outlines): approved then, later felt blocky in the family.
   - 1.8.2 (Inter SemiBold, Material You tonal sage/peach on green): liked the "m", not the colours.
   - 1.8.1 (Fragment Mono "m" + square colon): rejected; owner disliked it, especially the square colon.
   - 1.8.0 (custom rounded-stroke "m:", ink background): felt like the Meesho logo. Avoid bubbly letterforms.

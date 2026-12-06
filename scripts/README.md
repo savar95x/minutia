@@ -7,7 +7,7 @@
 | `inspect-apk.py APK ["text" …]` | Prints version, versionCode, signer (checked against `app/release.jks`), components; checks given strings are in the APK | `pip install -r scripts/requirements.txt` |
 | `video-frames.sh rec.mp4 [fps] [crop] [out]` | Contact sheet of a screen recording, to inspect motion | `ffmpeg` |
 
-The icon generator lives in `docs/icon/make.py` (needs `fonttools`, `cairosvg`, also in requirements).
+The icon generator lives in `docs/icon/make.py` (needs `cairosvg`, `pillow`).
 
 First-time setup in a fresh sandbox:
 ```bash

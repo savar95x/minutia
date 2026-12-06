@@ -3,6 +3,11 @@
 Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 Each `## [X.Y.Z] - date` section becomes that version's release notes (and the app's What's new).
 
+## [1.15.2] - 2026-12-06
+
+### Changed
+- New app icon: the "m:" is now drawn with the same line as Aria, Hiatus and Regista, with flat ends, so it's less blocky next to them.
+
 ## [1.15.1] - 2026-12-06
 
 ### Added

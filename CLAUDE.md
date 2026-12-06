@@ -86,10 +86,10 @@ Fonts are `FontSpec`s: `cfg.clockFont`/`withClockFont()` and `cfg.dateFont`/`wit
 font is used only when `dateFontMode == CUSTOM` (`DEFAULT` = sans-serif 500, `CLOCK` = clock font).
 Old configs' `dateUsesClockFont` migrates to `CLOCK`.
 
-App icon: Inter Display **ExtraBold** "m:", cream `#EEE7DC` "m" + accent `#E2957A` round colon on
+App icon (1.15.2): line-drawn "m:" (8.2 stroke like the sibling apps, flat ends, flat-topped left stem), cream `#EEE7DC` "m" + accent `#E2957A` round colon on
 `@color/ic_launcher_bg` (tile `#1C1C1E`). The palette is the owner's; don't change it. Adaptive vector `res/drawable/ic_launcher_foreground.xml`
 + `ic_launcher_monochrome.xml` (themed icons), **generated** by
-`docs/icon/make.py --font InterDisplay-ExtraBold.otf --write` from real glyph outlines.
+`python3 docs/icon/make.py --write` (no font needed).
 Don't hand-edit the path data; change the script's constants and regenerate. Full spec: `docs/icon/DESIGN.md`.
 
 ## UI conventions and owner preferences

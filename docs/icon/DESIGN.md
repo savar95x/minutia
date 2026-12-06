@@ -6,10 +6,12 @@
 **"m:"**: the first letter of *Minutia* followed by a clock colon. It reads as the name and as a time
 display at once (minute + minutiae: *sweat the small stuff*). Two shapes and two colours, nothing else.
 
-## Typeface
-- **Inter Display ExtraBold** (weight 800), lowercase `m` and `:`. Inter is licensed under the SIL OFL.
-- Real glyph outlines are used as-is: no custom letterforms, no outline stroke (`EMBOLDEN = 0`).
-- The colon uses Inter's **round** dots.
+## Drawing
+- The "m" is a **line**, drawn with the same **8.2 dp** stroke as Aria's bars, Hiatus's ring and Regista's
+  whistle, so the four icons share weight and feel.
+- Ends are cut **flat** (butt caps); the left stem has a flat top. This keeps a little of the Inter "m" and
+  stops it looking bubbly. Joins are round.
+- The colon is two **round** dots, each one stroke wide.
 
 ## Colour
 | Role | Hex | Notes |
@@ -25,16 +27,17 @@ to match the wallpaper.
 The canvas is the standard **108 × 108 dp** adaptive-icon canvas. Launchers show roughly the central
 72 dp and may mask it to any shape; the guaranteed-visible **safe zone** is a centred 66 dp circle.
 
-| Measure | Value (dp, canvas coordinates) |
+| Measure | Value (dp, before the 0.621 scale) |
 |---|---|
-| Mark width ("m" through colon) | **44**, centred horizontally (x 32 → 76) |
-| Mark height | ~22 (y 42.9 → 65.1), centred vertically on the glyphs' combined bounds |
-| "m" bounds | x 32.0 → 65.5, y 42.9 → 64.7 |
-| Colon bounds | x 68.4 → 76.0, y 44.1 → 65.1 |
-| Gap between "m" and ":" | **0.07 em** (~2.9 dp) |
-| Clearance to safe-zone edge | ~8 dp at the corners of the mark |
+| Stroke | **8.2** (≈5.1 dp after scaling) |
+| Stems (centre lines) | x 31.5, 48.5, 65.5 |
+| Arches | radius 8.5, centre y 53.25 |
+| Stem feet / left stem top | y 67.25 / 44.75 |
+| Colon dots | r 4.1 at (76.5, 48.75) and (76.5, 63.25) |
+| Mark bounds | x 27.4 → 80.6, y 40.65 → 67.35 (centred on 54, 54) |
+| Scale | **0.621** from the centre (`SCALE`), so it renders ~85 px wide on a 180 px tile like the siblings |
 
-The mark is centred optically on its ink, not on font metrics, so it sits in the middle in every mask
+The mark is centred on its bounds, so it sits in the middle in every mask
 (circle, squircle, rounded square, teardrop).
 
 ## Layers and files
@@ -48,19 +51,19 @@ The mark is centred optically on its ink, not on font metrics, so it sits in the
 
 The vector path data is **generated, never hand-edited**:
 ```bash
-pip install fonttools brotli cairosvg pillow
-python3 docs/icon/make.py --font /usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf --write
+pip install cairosvg pillow
+python3 docs/icon/make.py --write
 ```
-Tweak the constants at the top of `make.py` (`WIDTH`, `GAP_EM`, `EMBOLDEN`, `BG`, `CREAM`, `CORAL`), regenerate,
+Tweak the constants at the top of `make.py` (`STROKE`, `R`, `STEMS`, `BASE`, `SHOULDER`, `SPUR`, `DOTS`, `SCALE`, colours), regenerate,
 and keep `BG` in sync with `@color/ic_launcher_bg`. The script also writes `icon_preview.png` (circle and
 squircle masks, themed icon, 48 px) for checking at real launcher size.
 
 ## Rules
 - Keep it to **two shapes, two colours** on the background. No gradients, shadows, outlines or extra marks.
 - Check legibility at **48 px**: the counters inside the "m" must stay open.
-- Don't use soft, bubbly or rounded-stroke letterforms; they read as the Meesho logo.
+- Keep the flat ends. A round-ended or chunky rounded "m" drifts toward the Meesho logo.
+- Keep the stroke equal to the siblings' (8.2); don't swap in new metaphors (hands, spirals, script).
 - Don't use square colon dots.
-- If the weight changes, stay within Inter Display (SemiBold → Black); ExtraBold is the current choice.
 
 ## History
 | Version | Design | Outcome |
@@ -70,4 +73,5 @@ squircle masks, themed icon, 48 px) for checking at real launcher size.
 | 1.8.1 | Fragment Mono "m" with square colon | Disliked, especially the square colon |
 | 1.8.2 | Inter Display SemiBold "m:", Material You tonal sage/peach on green | Liked the "m", not the colours |
 | 1.8.3 | Inter Display ExtraBold "m:", cream + coral on ink | Bolder "m" approved |
-| **1.10.1** | **Same mark, owner palette: tile `#1C1C1E`, cream `#EEE7DC`, accent `#E2957A`** | **Current** |
+| 1.10.1 | Same mark, owner palette: tile `#1C1C1E`, cream `#EEE7DC`, accent `#E2957A` | Felt blocky next to the siblings |
+| **1.15.2** | **Line-drawn "m:", 8.2 stroke, flat ends, round colon** | **Current** (owner picked it over round ends and eased-corner Inter) |
