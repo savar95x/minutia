@@ -1,7 +1,14 @@
 # Changelog
 
 Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
-Each `## [1.14.1] - 2026-11-26
+Each `## [1.15.0] - 2026-12-06
+
+### Changed
+- Fonts are easier to manage. The Font page now shows just your current clock (and date) font, written in itself, plus weight. Tap it to open the font picker.
+- The picker is one page with the clock preview on top: search and categories, then Saved (fonts you've starred), Recent (last 5), a shorter Suggested list, fonts on this phone, a font file, and every Google Font. Every row previews 12:45 in its font; tap to apply.
+- Fonts you tried but didn't save or use recently are deleted from storage (they download again if picked).
+
+## [1.14.1] - 2026-11-26
 ### Changed
 - Text is back to Material 3's standard styles (sizes, weights and spacing as Google ships them), in all four of your apps.
 

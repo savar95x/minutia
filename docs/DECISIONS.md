@@ -15,6 +15,11 @@ Versions refer to [`CHANGELOG.md`](../CHANGELOG.md).
   Kern, Fontime, Halfpast and Dialtone. Glyph was avoided (Nothing's trademark), Tempo/Chrono/Epoch are crowded.
 
 ## Settings screen layout
+- **Font management (1.15.0)**: owner found the fonts too many and hard to keep track of (one row of up to
+  ~80 plain-text chips: 50 recents + 33 curated, across System/Google/File tabs + a Browse sheet). Offered
+  saved-fonts + one picker / same layout trimmed / starred only; he picked **saved fonts + one picker**. Built
+  as a depth-2 page (like App font → Typeface) rather than a sheet so the clock preview stays pinned. Curated
+  list cut from 33 to 12 (Fragment Mono still 3rd); the rest are in All fonts.
 - **One clock (1.13.1)**: owner only ever uses one Minutia widget (it replaces the stock clock), so the
   Widget 1/2 chips and the Add chip were removed; settings apply to all placed widgets. He still wants the
   widget's dp size, so it's a pill on the preview.

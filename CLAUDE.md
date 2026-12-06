@@ -77,10 +77,10 @@ python3 scripts/inspect-apk.py out/Minutia-X.Y.Z.apk "Some new label"   # pip in
 | `WidgetConfig.kt` | Per-widget settings, JSON in SharedPreferences `widget_configs` (`w_<id>`); new widgets inherit the last edited config (`last`). `FontSpec`, `DateFontMode`, enums. |
 | `FontManager.kt` | System fonts, Google Fonts download + catalogue + type-ahead, local .ttf/.otf import (`filesDir/fonts`), recent fonts. `typeface(ctx, FontSpec)` resolves any font. |
 | `DateFormats.kt` | Date presets and custom patterns: SimpleDateFormat letters or strftime `%` codes (`fromStrftime`). Invalid patterns aren't saved; renderer falls back to the first preset. |
-| `FontBrowser.kt` | `FontBrowserSheet`: full-height sheet of all Google Fonts (popularity order, search, category chips), rows preview name + "12:45" via `FontManager.previewTypeface` (Google `text=` subset, few KB, cached in `filesDir/fonts/preview`, max 4 concurrent). Opened from "Browse all fonts" in `FontEditor`. |
+| `FontPicker.kt` | Widget fonts (Minutia only, not the kit). `WidgetFontRow` (Font page: current font named in itself → picker), `WidgetFontPicker` (page `CLOCK_FONT`/`DATE_FONT`, depth 2, pinned preview): search + category chips; when not searching: **Saved** (starred, `FontManager.savedFonts`/`toggleSaved`), **Recent** (last 5 of 10), **Suggested** (`googleSuggestions`, 12), **On this phone** (system families + font file), **All fonts**. Rows preview "12:45" via `FontManager.previewTypeface` subsets. Picking downloads + applies immediately, then `FontManager.pruneDownloads` deletes `g_*.ttf` not saved/recent/in use. Weight slider: `WidgetFontWeight` in `MainActivity.kt`. |
 | `dev/savar/kit/*` | Shared kit (see above): `Updates` (on resume), `UpdateCard` on home, app font (`AppFont`, ⋮ → App font page → Typeface), rows (`Group`/`NavRow`/`SwitchRow` delegate to the kit). |
 | `TapActivity.kt` | Invisible trampoline for widget taps (see Gotchas). |
-| `MainActivity.kt` | Compose settings screen + widget configure/reconfigure activity. Composables: `SettingsScreen`, `PreviewCard`, `FontEditor` (reusable System/Google/File picker + weight, used for clock and date), `Section`, `SwitchRow`, `LabeledSlider`, `ColorPicker`, `Segmented`, `Chip`, `ChipFlow`, `Reveal`, `AppPickerDialog`. |
+| `MainActivity.kt` | Compose settings screen + widget configure/reconfigure activity. Composables: `SettingsScreen`, `PreviewCard`, `WidgetFontWeight`, `Section`, `SwitchRow`, `LabeledSlider`, `ColorPicker`, `Segmented`, `Chip`, `ChipFlow`, `Reveal`, `AppPickerDialog`. |
 
 Fonts are `FontSpec`s: `cfg.clockFont`/`withClockFont()` and `cfg.dateFont`/`withDateFont()`; the date
 font is used only when `dateFontMode == CUSTOM` (`DEFAULT` = sans-serif 500, `CLOCK` = clock font).
@@ -113,9 +113,9 @@ Don't hand-edit the path data; change the script's constants and regenerate. Ful
   Keep labels short enough for a third of the card ("Default · Clock · Custom").
 - Chips via `Chip` (FilterChip + check when selected). `SwitchRow` = whole row toggles, Switch has a check thumb.
 - Style page: 2-column grid of `StyleCard`s (selected = secondaryContainer + rounder corners + check).
-- Font chips row: **recents first (newest first), then the curated list** `FontManager.googleSuggestions`
-  in fixed order. The owner wants **Fragment Mono 3rd** in the curated list. Never reorder/replace curated
-  picks; curated names are never stored as recents (max 50 recents).
+- Widget fonts (1.15.0): Font page = one `WidgetFontRow` + Weight per font; everything else lives on the picker
+  page (see `FontPicker.kt`). Suggested is a short fixed list; the owner wants **Fragment Mono 3rd** in it.
+  Never reorder it. Recents now include any picked font (max 10 stored, 5 shown, saved ones excluded).
 - Conditional content inside a row appears via `Reveal(visible) { }` (expand + fade).
 - Settings copy is deliberately terse ("Wallpaper colours", "Shadow", "On tap", "Battery").
 
