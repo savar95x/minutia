@@ -506,7 +506,7 @@ private fun SettingsScreen(launchId: Int) {
                                         Column {
                                             Text("Theme")
                                             Text(
-                                                listOf("System", "Light", "Dark")[ThemePrefs.mode.ordinal],
+                                                listOf("Auto", "Light", "Dark")[ThemePrefs.mode.ordinal],
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = scheme.onSurfaceVariant,
                                             )
@@ -938,7 +938,7 @@ private fun SettingsScreen(launchId: Int) {
                         ) {
                             RadioButton(selected = ThemePrefs.mode == m, onClick = null)
                             Spacer(Modifier.width(16.dp))
-                            Text(listOf("System", "Light", "Dark")[m.ordinal], style = MaterialTheme.typography.bodyLarge)
+                            Text(listOf("Auto", "Light", "Dark")[m.ordinal], style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }

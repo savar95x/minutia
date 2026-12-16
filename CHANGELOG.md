@@ -3,6 +3,11 @@
 Versions follow [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
 Each `## [X.Y.Z] - date` section becomes that version's release notes (and the app's What's new).
 
+## [1.15.3] - 2026-12-16
+
+### Changed
+- Theme: the first option is now called Auto (it follows your phone's light or dark mode), like your other apps.
+
 ## [1.15.2] - 2026-12-06
 
 ### Changed
